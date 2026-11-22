@@ -1,0 +1,4 @@
+Setting,Decisions,Avg recordings/decision,Top-1,Top-5,Top-10
+Single recording,909,1.0,0.4642,0.7217,0.8031
+Same participant + same session,652,1.39,0.4893,0.7515,0.8221
+All test recordings of the participant,407,2.23,0.602,0.828,0.8796

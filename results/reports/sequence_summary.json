@@ -1,0 +1,19 @@
+{
+  "raw_recordings_processed": 5020,
+  "successful_sequence_files": 5020,
+  "failed_recordings": 0,
+  "total_accepted_windows": 402934,
+  "window_size_samples": 500,
+  "window_duration_seconds": 2.0,
+  "step_size_samples": 250,
+  "overlap_percent": 50.0,
+  "features": [
+    "lx",
+    "ly",
+    "rx",
+    "ry",
+    "binocular_dx",
+    "binocular_dy",
+    "binocular_distance"
+  ]
+}

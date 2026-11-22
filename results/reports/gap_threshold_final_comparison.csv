@@ -1,0 +1,3 @@
+threshold,recordings,successful,failed,total_segments,accepted_windows,quality_rejected
+20 ms,5020,5020,0,67923,360108,2869
+50 ms,5020,5020,0,28734,376968,3320

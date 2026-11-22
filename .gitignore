@@ -1,0 +1,57 @@
+# Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+pyvenv.cfg
+Include/
+Lib/
+Scripts/
+share/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Jupyter & IDE Configuration
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.swp
+*~
+
+# Dataset Files & Large Archives (Do not track raw recordings)
+data/
+*.csv.gz
+*.tar.gz
+*.zip
+
+# Preprocessed Data & Intermediate Arrays (Multi-GB directories)
+results/processed_recordings/
+results/sequences/
+results/sequences_*/
+results/missingness_masks/
+results/cache/
+
+# Model Checkpoint Binaries & Numerical Arrays (Avoid GitHub 100MB limit & repo bloat)
+*.pt
+*.pth
+*.bin
+*.npy
+*.npz
+
+# Retain lightweight reports and figures
+!results/reports/
+!results/figures/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+

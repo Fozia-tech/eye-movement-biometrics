@@ -1,0 +1,16 @@
+# Core Deep Learning & Numerical Computing
+torch>=2.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Data Manipulation & Analysis
+pandas>=2.0.0
+scikit-learn>=1.2.0
+openpyxl>=3.1.0
+
+# Visualization
+matplotlib>=3.7.0
+
+# Interactive Notebook Environment (Optional)
+ipykernel>=6.20.0
+jupyter>=1.0.0

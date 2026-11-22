@@ -1,0 +1,21 @@
+{
+  "total_recordings": 5020,
+  "unique_participants": 407,
+  "participant_counts": {
+    "train": 284,
+    "validation": 61,
+    "test": 62
+  },
+  "recording_counts": {
+    "train": 3490,
+    "validation": 720,
+    "test": 810
+  },
+  "window_counts": {
+    "train": 279638,
+    "validation": 58104,
+    "test": 65192
+  },
+  "participant_overlap": 0,
+  "random_state": 42
+}

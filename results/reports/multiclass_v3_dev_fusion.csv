@@ -1,0 +1,4 @@
+Setting,Decisions,Recordings/decision,Top-1,Top-5,Top-10
+Single recording,909,1.0,0.3806,0.6722,0.7624
+Same participant + same session,652,1.39,0.408,0.7147,0.7929
+All test recordings of the participant,407,2.23,0.5012,0.801,0.8501

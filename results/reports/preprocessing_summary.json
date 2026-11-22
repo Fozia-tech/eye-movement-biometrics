@@ -1,0 +1,16 @@
+{
+  "project_title": "Eye-Movement Biometric Authentication Using Binocular Gaze Dynamics and Deep Learning",
+  "raw_recordings_found": 5020,
+  "successfully_processed": 5020,
+  "failed_recordings": 0,
+  "processed_files_on_disk": 5020,
+  "interpolation_limit_samples": 5,
+  "binocular_features": [
+    "binocular_dx",
+    "binocular_dy",
+    "binocular_distance"
+  ],
+  "processed_data_folder": "c:\\Users\\FARIA\\Desktop\\Minor Project\\results\\processed_recordings",
+  "audit_report": "c:\\Users\\FARIA\\Desktop\\Minor Project\\results\\reports\\raw_dataset_audit.csv",
+  "preprocessing_report": "c:\\Users\\FARIA\\Desktop\\Minor Project\\results\\reports\\preprocessing_report.csv"
+}
