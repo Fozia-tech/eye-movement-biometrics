@@ -17,9 +17,8 @@ def evaluate_fast(model, Xva, yva, rva, mu, sd, channel_idx, batch_size, device)
     all_preds = []
     with torch.no_grad():
         for i in range(0, len(Xva), batch_size):
-            bx = torch.from_numpy(Xva[i:i + batch_size][:, channel_idx, :].astype(np.float32))
+            bx = torch.from_numpy(Xva[i:i + batch_size][:, channel_idx, :].astype(np.float32)).to(device)
             bx = (bx - mu) / sd
-            bx = bx.to(device)
             probs = F.softmax(model(bx), dim=1).cpu().numpy()
             all_preds.append(probs)
 
