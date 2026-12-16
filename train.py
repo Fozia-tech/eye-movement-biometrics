@@ -45,18 +45,20 @@ def main():
     parser.add_argument("--epochs", type=int, default=30, help="Number of training epochs")
     parser.add_argument("--lr", type=float, default=config.LEARNING_RATE, help="Learning rate")
     parser.add_argument("--batch_size", type=int, default=config.BATCH_SIZE, help="Batch size")
+    parser.add_argument("--split_mode", type=str, default="standard", choices=["standard", "unseen_rounds"],
+                        help="'standard' (all rounds mixed) or 'unseen_rounds' (train Round 1, test unseen Round 2 & 3)")
     parser.add_argument("--name", type=str, default=None, help="Experiment name")
     args = parser.parse_args()
 
     exp_name = args.name or f"id_{args.model}_{args.channels}"
     print(f"\n{'='*60}")
     print(f"Starting Training: {exp_name}")
-    print(f"Model: {args.model.upper()} | Channels: {args.channels} | Epochs: {args.epochs}")
+    print(f"Model: {args.model.upper()} | Channels: {args.channels} | Epochs: {args.epochs} | Split: {args.split_mode}")
     print(f"Device: {config.DEVICE} | Threads: {config.NUM_THREADS}")
     print(f"{'='*60}\n")
     sys.stdout.flush()
 
-    dm = GazeDataManager()
+    dm = GazeDataManager(split_mode=args.split_mode)
     if args.channels == "binocular":
         channel_idx = [0, 1, 2, 3, 4, 5]
     elif args.channels == "left":
@@ -125,6 +127,7 @@ def main():
                 "channels": args.channels,
                 "in_channels": in_channels,
                 "num_classes": config.NUM_CLASSES,
+                "split_mode": args.split_mode,
                 "epoch": epoch,
                 "val_win_acc": win_acc,
                 "val_rec_acc": rec_acc,

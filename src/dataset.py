@@ -56,14 +56,32 @@ class GazeWindowDataset(Dataset):
         return x, self.y[idx], self.rec_ids[idx]
 
 class GazeDataManager:
-    def __init__(self, cache_file=None, split_file=None):
+    def __init__(self, cache_file=None, split_file=None, split_mode="standard"):
         self.split_file = split_file or config.SPLIT_FILE
         self.cache_file = cache_file or (config.CACHE_DIR / "mc_all_20_v1.npz")
+        self.split_mode = split_mode
         
         self.df = pd.read_csv(self.split_file)
         self.df["sequence_path"] = self.df["sequence_path"].astype(str).str.replace(
             r"C:\Users\FARIA\Desktop\Minor Project", str(config.ROOT_DIR), regex=False
         )
+        self.df["round"] = self.df["source_file"].astype(str).str[2].astype(int)
+
+        if split_mode == "unseen_rounds":
+            # Train/Val strictly on Round 1 (80/20 per participant); Round 2 & Round 3 are 100% unseen
+            rng_split = np.random.default_rng(42)
+            new_splits = np.full(len(self.df), "", dtype=object)
+            for _, grp in self.df[self.df["round"] == 1].groupby("participant"):
+                idx = grp.index.to_numpy().copy()
+                rng_split.shuffle(idx)
+                n_val = max(1, int(round(0.2 * len(idx))))
+                new_splits[idx[:n_val]] = "validation"
+                new_splits[idx[n_val:]] = "train"
+            new_splits[self.df["round"] == 2] = "round2"
+            new_splits[self.df["round"] == 3] = "round3"
+            self.df["mc_split"] = new_splits
+        elif split_mode != "standard":
+            raise ValueError(f"Unknown split_mode: {split_mode}")
 
         if not self.cache_file.exists():
             raise FileNotFoundError(f"Cache file not found: {self.cache_file}")

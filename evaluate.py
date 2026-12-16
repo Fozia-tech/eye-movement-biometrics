@@ -12,7 +12,101 @@ from src.dataset import GazeDataManager
 from src.models import build_model
 from src.metrics import compute_classification_metrics, compute_cmc_curve
 
-def evaluate_checkpoint(checkpoint_path, full_recording_eval=True):
+def _eval_split(model, dm, split_name, channels, full_recording_eval=True):
+    """Evaluate window-level and recording-level metrics for a single split."""
+    loader = dm.get_loader(split_name, channel_mode=channels, batch_size=config.BATCH_SIZE, shuffle=False)
+    win_probs, win_targets, win_recs = [], [], []
+    with torch.no_grad():
+        for x, y, r in loader:
+            probs = F.softmax(model(x.to(config.DEVICE)), dim=1).cpu().numpy()
+            win_probs.append(probs)
+            win_targets.append(y.numpy())
+            win_recs.append(r.numpy())
+    win_probs = np.concatenate(win_probs, axis=0)
+    win_targets = np.concatenate(win_targets, axis=0)
+    win_recs = np.concatenate(win_recs, axis=0)
+    win_metrics = compute_classification_metrics(win_targets, win_probs)
+
+    rows = dm.df[dm.df["mc_split"] == split_name].copy().reset_index(drop=True)
+    rec_targets, rec_probs = [], []
+    with torch.no_grad():
+        for row in rows.itertuples():
+            if full_recording_eval:
+                x_full, y_target, _ = dm.load_full_recording_windows(row.rec_id, channel_mode=channels)
+                if x_full is None or len(x_full) == 0:
+                    continue
+                avg_prob = np.mean(F.softmax(model(x_full.to(config.DEVICE)), dim=1).cpu().numpy(), axis=0)
+            else:
+                mask = (win_recs == row.rec_id)
+                if not np.any(mask):
+                    continue
+                avg_prob = np.mean(win_probs[mask], axis=0)
+                y_target = row.y
+            rec_probs.append(avg_prob)
+            rec_targets.append(y_target)
+
+    rec_probs = np.array(rec_probs)
+    rec_targets = np.array(rec_targets)
+    rec_metrics = compute_classification_metrics(rec_targets, rec_probs)
+    return win_metrics, rec_metrics, int(rows["participant"].nunique()), len(rec_targets)
+
+
+def evaluate_unseen_rounds(model, dm, ckpt_path, channels, full_recording_eval=True):
+    """Evaluate across Round 1 (Held-Out), Unseen Round 2, and Unseen Round 3."""
+    rounds = [
+        ("Round 1 (Held-Out)", "validation"),
+        ("Round 2 (Unseen)", "round2"),
+        ("Round 3 (Unseen)", "round3"),
+    ]
+    rows_out = []
+    print("\n--- Longitudinal 3-Round Evaluation (Trained on Round 1 Only) ---")
+    for label, split_name in rounds:
+        win_m, rec_m, n_parts, n_recs = _eval_split(model, dm, split_name, channels, full_recording_eval)
+        rows_out.append({
+            "Round": label,
+            "Participants": n_parts,
+            "Recordings": n_recs,
+            "Window_Top1": win_m["Top-1"],
+            "Recording_Top1": rec_m["Top-1"],
+            "Recording_Top5": rec_m["Top-5"],
+            "Recording_Top10": rec_m["Top-10"],
+        })
+        print(f"  {label:20s} | Parts: {n_parts:3d} | Recs: {n_recs:3d} | "
+              f"Win Top-1: {win_m['Top-1']*100:5.2f}% | Rec Top-1: {rec_m['Top-1']*100:5.2f}% | "
+              f"Top-5: {rec_m['Top-5']*100:5.2f}% | Top-10: {rec_m['Top-10']*100:5.2f}%")
+
+    out_df = pd.DataFrame(rows_out)
+    exp_stem = ckpt_path.stem.replace("_best", "")
+    csv_path = config.REPORTS_DIR / f"{exp_stem}_round_breakdown.csv"
+    out_df.to_csv(csv_path, index=False)
+
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    x = np.arange(len(out_df))
+    w = 0.25
+    ax.bar(x - w, out_df["Recording_Top1"] * 100, width=w, label="Top-1", color="#2a7f62")
+    ax.bar(x,     out_df["Recording_Top5"] * 100, width=w, label="Top-5", color="#3b6ea5")
+    ax.bar(x + w, out_df["Recording_Top10"] * 100, width=w, label="Top-10", color="#d97706")
+    ax.set_xticks(x)
+    ax.set_xticklabels(out_df["Round"])
+    ax.set_ylabel("Accuracy (%)")
+    ax.set_title(f"3-Round Longitudinal Accuracy ({exp_stem})")
+    ax.set_ylim(0, 100)
+    ax.legend()
+    ax.grid(axis="y", linestyle="--", alpha=0.5)
+    for i, r in out_df.iterrows():
+        ax.text(i - w, r["Recording_Top1"]*100 + 1.5, f"{r['Recording_Top1']*100:.1f}%", ha="center", fontsize=9, fontweight="bold")
+        ax.text(i,     r["Recording_Top5"]*100 + 1.5, f"{r['Recording_Top5']*100:.1f}%", ha="center", fontsize=9)
+        ax.text(i + w, r["Recording_Top10"]*100 + 1.5, f"{r['Recording_Top10']*100:.1f}%", ha="center", fontsize=9)
+    plt.tight_layout()
+    fig_path = config.FIGURES_DIR / f"{exp_stem}_round_comparison.png"
+    plt.savefig(fig_path, dpi=150)
+    plt.close()
+    print(f"\nSaved 3-round report: {csv_path}")
+    print(f"Saved 3-round plot  : {fig_path}")
+    return out_df
+
+
+def evaluate_checkpoint(checkpoint_path, full_recording_eval=True, unseen_rounds=False):
     ckpt_path = Path(checkpoint_path)
     if not ckpt_path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
@@ -21,11 +115,12 @@ def evaluate_checkpoint(checkpoint_path, full_recording_eval=True):
     print(f"Evaluating Checkpoint: {ckpt_path.name}")
     print(f"{'='*60}")
 
-    ckpt = torch.load(ckpt_path, map_location=config.DEVICE, weights_only=False)
+    ckpt = torch.load(checkpoint_path, map_location=config.DEVICE, weights_only=False)
     model_type = ckpt.get("model_type", "cnn")
     channels = ckpt.get("channels", "binocular")
     in_channels = ckpt.get("in_channels", 6)
     num_classes = ckpt.get("num_classes", config.NUM_CLASSES)
+    split_mode = "unseen_rounds" if unseen_rounds else ckpt.get("split_mode", "standard")
 
     model = build_model(model_type, in_channels=in_channels, num_classes=num_classes).to(config.DEVICE)
     state = ckpt.get("model_state", ckpt.get("model", None))
@@ -34,7 +129,9 @@ def evaluate_checkpoint(checkpoint_path, full_recording_eval=True):
     model.load_state_dict(state)
     model.eval()
 
-    dm = GazeDataManager()
+    dm = GazeDataManager(split_mode=split_mode)
+    if split_mode == "unseen_rounds":
+        return evaluate_unseen_rounds(model, dm, ckpt_path, channels, full_recording_eval)
 
     # 1. Window-level test evaluation using cached test bank
     print("\n--- 1. Evaluating Window-Level Test Performance ---")
@@ -191,9 +288,10 @@ def main():
     parser = argparse.ArgumentParser(description="Evaluate Gaze Identification Checkpoint")
     parser.add_argument("--checkpoint", type=str, required=True, help="Path to checkpoint .pt")
     parser.add_argument("--fast", action="store_true", help="Use fast evaluation on sampled windows rather than full recording files")
+    parser.add_argument("--unseen_rounds", action="store_true", help="Evaluate across Round 1, Unseen Round 2, and Unseen Round 3")
     args = parser.parse_args()
 
-    evaluate_checkpoint(args.checkpoint, full_recording_eval=not args.fast)
+    evaluate_checkpoint(args.checkpoint, full_recording_eval=not args.fast, unseen_rounds=args.unseen_rounds)
 
 if __name__ == "__main__":
     main()
