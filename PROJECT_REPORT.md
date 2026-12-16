@@ -40,7 +40,7 @@
 | **Total Recordings** | 5,020 binocular recordings |
 | **Sampling Rate** | 250 Hz |
 | **Visual Tasks** | 5 (VRG, PUR, VID, TEX, RAN) |
-| **Sessions** | 2 (Session 1, Session 2) |
+| **Sessions / Rounds** | 2 internal sessions (`S1`, `S2`) per visit; 3 longitudinal rounds (`S_1xxx`: 407, `S_2xxx`: 35, `S_3xxx`: 60 subjects) |
 | **Split Strategy** | Recording-level stratified (Train: 3,202, Val: 909, Test: 909) |
 
 ### 2.2 Visual Tasks Description
@@ -585,7 +585,7 @@ Source: `results/reports/id_cnn_binocular_session_breakdown.csv`
   session-stable") are **not** supported by any saved artifact — only the
   aggregate session breakdown exists. Do not cite them without new evidence.
 
-### 9.5 Longitudinal 3-Round Unseen Generalization (Trained Strictly on Round 1)
+### 9.6 Longitudinal 3-Round Unseen Generalization (Trained Strictly on Round 1)
 
 To evaluate true out-of-session generalization across months-apart visits (`S_1xxx`, `S_2xxx`, `S_3xxx`), the 1D Residual CNN was trained **exclusively on Round 1** (`S_1xxx`: 3,256 train / 814 held-out validation recordings across all 407 participants, 25 epochs) and tested on **100% unseen Round 2 and Round 3** (`results/reports/id_cnn_unseen_rounds_round_breakdown.csv`, `results/figures/id_cnn_unseen_rounds_round_comparison.png`):
 
