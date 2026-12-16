@@ -47,6 +47,7 @@ def main():
     parser.add_argument("--batch_size", type=int, default=config.BATCH_SIZE, help="Batch size")
     parser.add_argument("--split_mode", type=str, default="standard", choices=["standard", "unseen_rounds"],
                         help="'standard' (all rounds mixed) or 'unseen_rounds' (train Round 1, test unseen Round 2 & 3)")
+    parser.add_argument("--resume", action="store_true", help="Resume from existing best checkpoint")
     parser.add_argument("--name", type=str, default=None, help="Experiment name")
     args = parser.parse_args()
 
@@ -84,9 +85,18 @@ def main():
     best_val_rec_acc = 0.0
     history = []
     best_checkpoint_path = config.MODELS_DIR / f"{exp_name}_best.pt"
+    start_epoch = 1
+    if args.resume and best_checkpoint_path.exists():
+        ckpt = torch.load(best_checkpoint_path, map_location=config.DEVICE, weights_only=False)
+        model.load_state_dict(ckpt["model_state"])
+        start_epoch = ckpt.get("epoch", 0) + 1
+        best_val_rec_acc = ckpt.get("val_rec_acc", 0.0)
+        for _ in range(start_epoch - 1):
+            scheduler.step()
+        print(f"Resumed from {best_checkpoint_path.name} (Epoch {start_epoch - 1}, Val Rec Acc: {best_val_rec_acc*100:.2f}%)")
     rng = np.random.default_rng(42)
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start_epoch, args.epochs + 1):
         t0 = time.time()
         model.train()
         total_loss = 0.0
