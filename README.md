@@ -180,11 +180,24 @@ python evaluate.py --checkpoint results/models/id_cnn_binocular_best.pt --fast
 ---
 
 ### 4. Visual Task Breakdown (Recording Level)
-* **Smooth Pursuit (`PUR`)**: Highest consistency due to continuous kinematic feedback.
-* **Video Viewing (`VID`)**: Strong discriminative salience patterns in natural scenes.
-* **Vergence (`VRG`)**: Directly drives depth-dependent stereoscopic signals.
-* **Text Reading (`TEX`)**: High reading rhythmicity but subject to cognitive state variations.
-* **Random Saccades (`RAN`)**: Large amplitude ballistic jumps, showing wider intra-subject dispersion.
+* **Video Viewing (`VID`)**: **64.2% Top-1 / 85.5% Top-5** — Strongest discriminative salience patterns in natural scenes.
+* **Text Reading (`TEX`)**: **57.4% Top-1 / 83.7% Top-5** — High personal reading rhythmicity.
+* **Random Saccades (`RAN`)**: **51.1% Top-1 / 80.6% Top-5** — Ballistic saccade velocity signatures.
+* **Smooth Pursuit (`PUR`)**: **39.6% Top-1 / 67.4% Top-5** — Continuous target-driven kinematic feedback.
+* **Vergence (`VRG`)**: **22.3% Top-1 / 41.9% Top-5** — Depth-driven motion dominates over individual identity.
+
+---
+
+### 5. Longitudinal 3-Round Unseen Generalization (Trained Strictly on Round 1)
+To measure true out-of-session generalization across months-apart visits, the 1D ResNet CNN was trained **exclusively on Round 1** (`S_1xxx`, 25 epochs) and evaluated on **completely unseen Round 2 (`S_2xxx`) and Round 3 (`S_3xxx`)**:
+
+| Evaluation Round | Participants | Recordings | Window Top-1 | Recording Top-1 | Top-5 | Top-10 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Round 1 (Held-Out)** | 407 | 814 | 23.40% | **57.49%** | **81.20%** | **88.57%** |
+| **Round 2 (Unseen)** | 35 | 350 | 6.19% | **12.00%** | **32.00%** | **40.86%** |
+| **Round 3 (Unseen)** | 60 | 600 | 7.28% | **16.83%** | **35.50%** | **46.17%** |
+
+*Conclusion*: Same-visit held-out recognition reaches **57.49% Top-1 (81.20% Top-5)**. Across completely unseen longitudinal visits months later (Rounds 2 & 3), accuracy drops to **12.00%–16.83% Top-1 (40.86%–46.17% Top-10)**—still **50×–70× above random chance (0.24%)**, highlighting longitudinal headset/calibration drift as a key real-world challenge.
 
 ---
 
